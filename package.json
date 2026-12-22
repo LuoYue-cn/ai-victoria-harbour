@@ -1,0 +1,19 @@
+{
+  "name": "voxel-victoria-harbour",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "lan": "node server.mjs --lan",
+    "data": "python3 -I tools/fetch_data.py && node tools/build_data.mjs"
+  },
+  "dependencies": {
+    "pngjs": "^7.0.0",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

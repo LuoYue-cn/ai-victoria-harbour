@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>维港体素沙盘 · Voxel Victoria Harbour</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23081222'/%3E%3Cpath d='M1 12V8h3V4h3v8zM8 12V2h3v10zM12 12V7h3v5z' fill='%23f2c879'/%3E%3Crect y='13' width='16' height='2' fill='%232f7fa8'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="labels"></div>
+
+  <div id="loading">
+    <div class="box">
+      <h1>維港</h1>
+      <p class="sub">VOXEL VICTORIA HARBOUR · 体素数字沙盘</p>
+      <div class="bar"><i id="load-fill"></i></div>
+      <p id="load-text">准备中…</p>
+      <button id="start" hidden>进入维港</button>
+      <p class="credit">地图数据 © OpenStreetMap contributors（ODbL） · 高程 AWS Terrain Tiles</p>
+    </div>
+  </div>
+
+  <div id="hud" hidden>
+    <header class="panel" id="title">
+      <b>維多利亞港</b>
+      <span id="place">数字沙盘</span>
+      <small id="found"></small>
+    </header>
+
+    <nav class="panel" id="modes">
+      <button data-mode="orbit" class="on" title="1">沙盘</button>
+      <button data-mode="walk" title="2">步行</button>
+      <button data-mode="tour" title="3">巡游</button>
+    </nav>
+
+    <aside class="panel" id="side">
+      <div class="side-head"><span>环境</span><button id="fold" title="收起">–</button></div>
+      <div id="side-body">
+        <label class="row">时间 <output id="clock">17:30</output></label>
+        <input id="time" type="range" min="0" max="24" step="0.05" value="16.9">
+        <div class="chips" id="times">
+          <button data-hour="7.3">清晨</button><button data-hour="12.5">正午</button><button data-hour="17.2">黄昏</button><button data-hour="18.25">蓝调</button><button data-hour="21">夜景</button>
+        </div>
+        <label class="check"><input type="checkbox" id="flow"> 时间流逝</label>
+        <div class="row">天气</div>
+        <div class="chips" id="weather"></div>
+        <div class="row">盛事</div>
+        <div class="chips">
+          <button id="show">幻彩咏香江</button><button id="fireworks">烟花汇演</button>
+        </div>
+        <div class="row">显示</div>
+        <div class="chips"><button id="twin-btn" title="G">数字孪生图层</button></div>
+        <label class="check"><input type="checkbox" id="opt-labels" checked> 地标名称</label>
+        <label class="check"><input type="checkbox" id="opt-tilt"> 移轴微缩</label>
+        <label class="check"><input type="checkbox" id="opt-rotate"> 自动环绕</label>
+        <label class="row">画质 <select id="quality">
+          <option value="low">流畅</option><option value="medium">均衡</option><option value="high">精细</option><option value="ultra">极致</option>
+        </select></label>
+        <div class="chips">
+          <button id="sound">声音：关</button><button id="shot">拍照</button><button id="help-btn">帮助</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="panel" id="map">
+      <canvas id="minimap" width="240" height="240"></canvas>
+      <div id="map-tip">点击地图前往</div>
+    </div>
+
+    <nav class="panel" id="spots"></nav>
+
+    <div class="panel" id="card" hidden>
+      <button id="card-close">×</button>
+      <h3 id="card-name"></h3>
+      <p class="en" id="card-en"></p>
+      <p id="card-info"></p>
+      <div class="chips"><button id="card-walk">步行前往</button></div>
+    </div>
+
+    <div class="panel" id="twin" hidden>
+      <h4>数字孪生 · 实时态势</h4>
+      <dl id="twin-stats"></dl>
+      <div class="ramp"></div>
+      <div class="ramp-ticks"><span>0</span><span>20</span><span>80</span><span>180</span><span>320 m+</span></div>
+      <p>点击任意楼宇查看属性</p>
+    </div>
+
+    <div id="toast" hidden></div>
+    <div id="hint"></div>
+    <div id="prompt" hidden></div>
+    <div id="crosshair" hidden></div>
+    <div id="caption" hidden></div>
+    <div id="stats"></div>
+
+    <div id="touch" hidden>
+      <div id="stick"><i></i></div>
+      <button id="t-up">跳</button><button id="t-fly">飞</button><button id="t-use">互动</button>
+    </div>
+
+    <div class="panel" id="help" hidden>
+      <button id="help-close">×</button>
+      <h3>操作说明</h3>
+      <dl>
+        <dt>沙盘视角</dt><dd>左键拖动旋转 · 右键拖动平移 · 滚轮缩放 · 双击飞向该处 · <kbd>WASD</kbd> 移动 · <kbd>Q</kbd><kbd>E</kbd> 旋转</dd>
+        <dt>步行</dt><dd>点击画面锁定鼠标 · <kbd>WASD</kbd> 行走 · <kbd>Shift</kbd> 快跑 · <kbd>空格</kbd> 跳跃 · <kbd>F</kbd> 飞行 · <kbd>E</kbd> 登船 / 下船 / 升降</dd>
+        <dt>飞行</dt><dd><kbd>空格</kbd> 上升 · <kbd>C</kbd> 下降 · <kbd>Shift</kbd> 加速</dd>
+        <dt>探索</dt><dd>步行或飞行靠近地标即可打卡；沙盘视角点击任意楼宇查看属性</dd>
+        <dt>通用</dt><dd><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 切换模式 · <kbd>T</kbd> 时间快进 · <kbd>G</kbd> 数字孪生 · <kbd>H</kbd> 隐藏界面 · <kbd>M</kbd> 声音 · <kbd>Esc</kbd> 释放鼠标</dd>
+      </dl>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
