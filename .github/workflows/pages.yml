@@ -33,7 +33,7 @@ jobs:
       - name: 预热镜像缓存
         continue-on-error: true
         run: |
-          for host in gcore testingcf fastly; do
+          for host in gcore testingcf; do
             for name in ground height far light city; do
               curl -fsS -o /dev/null --max-time 60 "https://$host.jsdelivr.net/gh/$GITHUB_REPOSITORY@$GITHUB_SHA/public/data/$name.bin" || true
             done

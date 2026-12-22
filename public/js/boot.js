@@ -3,7 +3,8 @@
 (() => {
   const BUILD = null; // @stamp
   const THREE = 'vendor/three.module.min.js';
-  const CDN = ['gcore.jsdelivr.net', 'testingcf.jsdelivr.net', 'fastly.jsdelivr.net'];
+  // fastly 节点取小文件快、下大文件常卡住，会误赢测速，故不列入
+  const CDN = ['gcore.jsdelivr.net', 'testingcf.jsdelivr.net'];
 
   const sources = [{ name: '本站', url: (path) => path }];
   if (BUILD) {
