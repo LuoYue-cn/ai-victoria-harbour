@@ -29,8 +29,6 @@ for (const [name, pattern, handler, expect] of cases) {
   const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--ignore-gpu-blocklist', '--enable-gpu'] });
   const context = await browser.newContext();
   await context.route('**/js/boot.js', (route) => route.fulfill({ body: boot, contentType: 'text/javascript' }));
-  // 本机永远最快，拖慢它才能让镜像在测速中胜出
-  await context.route(/127\.0\.0\.1:8123\/vendor\//, async (route) => { await new Promise((r) => setTimeout(r, 6000)); await route.continue().catch(() => {}); });
   if (handler) await context.route(pattern, handler);
   const page = await context.newPage();
   const errors = [], from = { mirror: 0, local: 0 };

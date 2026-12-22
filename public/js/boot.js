@@ -60,10 +60,22 @@
     throw new Error(`下载失败 ${path}（${error.message}）`);
   }
 
-  // 所有源同时取 three（约 140 KB），最先完整返回的排到最前
+  // 各镜像同时取 three（约 140 KB），最先完整返回的排到最前。
+  // 本站（GitHub Pages）常常取小文件很快、下大文件却很慢，所以晚 6 秒才参赛；镜像全部失败则立即上场
   async function race() {
     const ctls = sources.map(() => new AbortController());
-    const { i, buf } = await Promise.any(sources.map((s, i) => download(s, THREE, null, ctls[i], true).then((buf) => ({ i, buf }))));
+    const run = (i) => download(sources[i], THREE, null, ctls[i], true).then((buf) => ({ i, buf }));
+    const last = sources.length - 1;
+    const mirrors = ctls.slice(0, last).map((_, i) => run(i));
+    const turn = new Promise((resolve) => {
+      setTimeout(resolve, 6000);
+      Promise.any(mirrors).catch(resolve);
+    });
+    const local = turn.then(() => {
+      ctls[last].signal.throwIfAborted();
+      return run(last);
+    });
+    const { i, buf } = await Promise.any([...mirrors, local]);
     ctls.forEach((c, k) => k !== i && c.abort());
     sources.unshift(...sources.splice(i, 1));
     return buf;
