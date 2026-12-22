@@ -4,6 +4,8 @@
 
 **在线体验：<https://luoyue-cn.github.io/ai-victoria-harbour/>**（首次载入约 8 MB；建议电脑 + 独立显卡）
 
+线上版的城市数据和 three.js 优先从 jsDelivr 镜像节点下载（启动时自动挑最快的，按提交号引用并校验 SHA-256），都不可用时退回 GitHub Pages。本地运行不访问任何外部服务。
+
 本项目由 AI（Claude Sonnet 5.6）生成。
 
 ![尖沙咀对望中环](docs/skyline.jpg)

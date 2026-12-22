@@ -22,9 +22,19 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      - name: 启用镜像下载
+        run: node tools/stamp.mjs "$GITHUB_REPOSITORY" "$GITHUB_SHA"
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: public
       - id: deployment
         uses: actions/deploy-pages@v5
+      - name: 预热镜像缓存
+        continue-on-error: true
+        run: |
+          for host in gcore testingcf fastly; do
+            for name in ground height far light city; do
+              curl -fsS -o /dev/null --max-time 60 "https://$host.jsdelivr.net/gh/$GITHUB_REPOSITORY@$GITHUB_SHA/public/data/$name.bin" || true
+            done
+          done

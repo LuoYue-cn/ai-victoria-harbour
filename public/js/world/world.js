@@ -34,11 +34,10 @@ export function disposeGeometry(g) {
   g.dispose();
 }
 
-export async function loadBin(name, onBytes) {
-  const res = await fetch(`data/${name}.bin`);
-  if (!res.ok) throw new Error(`数据缺失 data/${name}.bin，请先运行 npm run data`);
-  const counter = new TransformStream({ transform(chunk, ctl) { onBytes?.(chunk.byteLength); ctl.enqueue(chunk); } });
-  return new Response(res.body.pipeThrough(counter).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+// 下载走 boot.js 里的多源通道（线上优先镜像，本地直读）
+export async function loadBin(name, onLoaded) {
+  const bytes = await window.__net.fetchBytes(`data/${name}.bin`, onLoaded);
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
 const shareable = (buf) => {
@@ -60,10 +59,14 @@ export class World {
   }
 
   async load(onProgress) {
-    const total = 9.2e6;
-    let got = 0;
-    const tick = (n) => { got += n; onProgress(Math.min(0.7, (got / total) * 0.7), '载入地理数据'); };
-    const [ground, height, far, light, city] = await Promise.all(['ground', 'height', 'far', 'light', 'city'].map((n) => loadBin(n, tick)));
+    const total = 8.4e6;
+    const got = {};
+    const [ground, height, far, light, city] = await Promise.all(['ground', 'height', 'far', 'light', 'city'].map((n) => loadBin(n, (bytes) => {
+      got[n] = bytes;
+      const sum = Object.values(got).reduce((a, b) => a + b, 0);
+      const via = window.__net.source;
+      onProgress(Math.min(0.7, (sum / total) * 0.7), `载入地理数据 ${(sum / 1e6).toFixed(1)} MB${via ? ` · ${via}` : ''}`);
+    })));
     this.groundBuf = shareable(ground);
     this.heightBuf = shareable(height);
     this.cityText = city;
